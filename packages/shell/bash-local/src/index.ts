@@ -88,6 +88,17 @@ export function assertServiceableBashConfig(config: Config): void {
 }
 
 /**
+ * The bash executable this deployment runs. `DSH_BASH` names a bash that is not
+ * on `PATH`, such as the Git Bash a Windows deployment installs; an unset or
+ * empty value keeps the ordinary `bash` lookup.
+ * @returns the configured executable or `bash`.
+ */
+function shellExecutable(): string {
+  const configured = process.env.DSH_BASH
+  return configured !== undefined && configured !== '' ? configured : 'bash'
+}
+
+/**
  * Local bash executor over `ctx.subprocess`. Bounded output, spill files,
  * managed-range SIGTERM→SIGKILL escalation, and quiescence are the subprocess
  * service's mechanics; this executor supplies their configured budgets per spawn, so a
@@ -185,7 +196,7 @@ export class LocalBashExecutor extends ShellExecutor {
   }
 
   async execute(spec: ShellExecSpec): Promise<ShellExecution> {
-    return this.executeArgv(spec, ['bash', '-c', spec.command])
+    return this.executeArgv(spec, [shellExecutable(), '-c', spec.command])
   }
 
   /**
