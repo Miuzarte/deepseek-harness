@@ -154,12 +154,17 @@ port: 3080
 | 脚本 | 平台 | 作用 |
 | :-- | :-- | :-- |
 | `build-desktop.ps1` | Windows | 跑 `package:desktop:win:x64:unsigned`；自动选代理、清掉 `DSH_DESKTOP_*`、把 `System32` 的 bsdtar 放到 PATH 最前、检查 .NET 10 SDK；构建输出里还有进程在跑（外壳、CUA helper、runtime）时直接报错退出——否则 electron-builder 会在 `nativein\win-x64` 上报 EBUSY |
+| `build-desktop.sh` | Windows（Git Bash） | `build-desktop.ps1` 的 bash 入口，转成同名选项后交给 `pwsh`；支持 `--dir`、`--skip-install`、`--proxy`、`--no-proxy`、`--dry-run` |
 | `build-server.sh` | Linux | `pnpm install --frozen-lockfile` + `pnpm run build`；可选 `--sync`（fetch + `reset --hard`）和 `--restart <unit>` |
 
 ```powershell
 pwsh -File .\build-desktop.ps1            # 安装包 + win-unpacked
 pwsh -File .\build-desktop.ps1 -Dir       # 只出 win-unpacked，跳过 NSIS
 pwsh -File .\build-desktop.ps1 -DryRun    # 只看它会跑什么
+
+./build-desktop.sh                        # 同样的构建，从 Git Bash 调用
+./build-desktop.sh --dir                  # 只出 win-unpacked
+./build-desktop.sh --dry-run              # 只看它会跑什么
 ```
 
 ```sh

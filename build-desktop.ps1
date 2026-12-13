@@ -139,6 +139,11 @@ if ($null -eq $sdkMajor -or $sdkMajor -lt 10) {
   throw "the Windows Computer Use helper needs the .NET 10 SDK (found: $found); install Microsoft.DotNet.SDK.10"
 }
 
+# MSVC 14.51 rejects <experimental/coroutine> by default; the app-cast SDK
+# header still includes it, so suppress that one diagnostic for native builds.
+$coroutineSilence = '/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS'
+$env:CL = if ($env:CL) { "$coroutineSilence $env:CL" } else { $coroutineSilence }
+
 # --- Steps -----------------------------------------------------------------
 
 $packageArgs = if ($Dir) {
@@ -151,6 +156,7 @@ if ($DryRun) {
   Write-Host "node:  $nodeVersion"
   Write-Host "proxy: $(if ($proxyUrl) { $proxyUrl } else { 'none' })"
   Write-Host "dotnet: $sdkMajor.x"
+  Write-Host "cl:    $env:CL"
   if (-not $SkipInstall) { Write-Host 'would run: pnpm install --frozen-lockfile' }
   Write-Host "would run: pnpm $($packageArgs -join ' ')"
   exit 0
