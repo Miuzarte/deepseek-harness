@@ -65,7 +65,7 @@ run() {
 }
 
 command -v node >/dev/null 2>&1 || {
-  echo "build-server: node is not on PATH; install Node.js >= 24.9" >&2
+  echo "build-server: node is not on PATH; install Node.js >= 24.22.3" >&2
   exit 1
 }
 command -v pnpm >/dev/null 2>&1 || {
@@ -73,8 +73,8 @@ command -v pnpm >/dev/null 2>&1 || {
   exit 1
 }
 
-if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 24 || (major === 24 && minor >= 9) ? 0 : 1)'; then
-  echo "build-server: node $(node --version) is older than the required 24.9.0" >&2
+if ! node -e 'const [major, minor, patch] = process.versions.node.split(".").map(Number); process.exit(major > 24 || (major === 24 && (minor > 22 || (minor === 22 && patch >= 3))) ? 0 : 1)'; then
+  echo "build-server: node $(node --version) is older than the required 24.22.3" >&2
   exit 1
 fi
 

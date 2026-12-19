@@ -70,10 +70,10 @@ function Get-RunningDesktopProcesses {
 # --- Preflight -------------------------------------------------------------
 
 $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
-if ($null -eq $nodeCommand) { throw 'node is not on PATH; install Node.js >= 24.9' }
+if ($null -eq $nodeCommand) { throw 'node is not on PATH; install Node.js >= 24.22.3' }
 $nodeVersion = (& node --version).Trim().TrimStart('v')
-if ([version]$nodeVersion -lt [version]'24.9.0') {
-  throw "node $nodeVersion is older than the required 24.9.0"
+if ([version]$nodeVersion -lt [version]'24.22.3') {
+  throw "node $nodeVersion is older than the required 24.22.3"
 }
 if ($null -eq (Get-Command pnpm -ErrorAction SilentlyContinue)) {
   throw 'pnpm is not on PATH; install pnpm 11.28.5 (corepack enable)'

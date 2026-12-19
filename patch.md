@@ -2,7 +2,7 @@
 
 基于 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) 的个人 fork，**不合并回上游**。改动是 `master` 上叠加的几个提交，上游更新由 `.github/workflows/sync-upstream.yml` 自动 rebase 后 force-push。
 
-当前基线是上游 `master` 的 `dsh-v0.3.0-rc.1`（2026-12-12）。仓库里是四处代码改动、一处同步工作流、两个构建脚本和本文档；Windows 桌面端的 Git Bash 配置全部落在 `$DSH_HOME`，不在仓库里，也不受 rebase 影响。
+当前基线是上游 `master` 的 `dsh-v0.3.0-rc.4` 同步提交（2026-12-17）。仓库里是四处代码改动、一处同步工作流、三个构建脚本和本文档；Windows 桌面端的 Git Bash 配置全部落在 `$DSH_HOME`，不在仓库里，也不受 rebase 影响。
 
 查看当前差异：
 
@@ -33,7 +33,7 @@ pnpm run test:docs             # 只有改了 docs/ 或 Config/CLI 的 JSDoc 才
 | 浏览器 e2e | 需要 Playwright 和真实浏览器，补丁行为由单测覆盖 |
 | Windows 上的 `bash-local` 测试 | `vitest.config.ts` 按平台排除，由 CI 的 Linux 任务覆盖 |
 
-`pnpm run clean` 放在闸门前：上游重命名包留下的空目录（例如 `packages/experimental/tool-environment`）会被 tool catalog 当成新工具包并让闸门失败，清掉即恢复。
+`pnpm run clean` 放在闸门前：上游重命名包留下的空目录（例如 `packages/experimental/tool-environment`）会被 tool catalog 当成新工具包并让闸门失败，清掉即恢复。如果旧包目录里还留有被 gitignore 的 `native/` 二进制，`clean` 会拒绝删除没有 `package.json` 的目录并报错；确认这些目录已不是当前 workspace 包后手动删掉旧目录，再重跑 `clean`。
 
 CUA helper 的二进制不入库（`native/bin/` 被 gitignore）；打包入口在 win32 目标下自己编译，`build-desktop.ps1` 只检查 .NET 10 SDK。
 
@@ -145,15 +145,15 @@ port: 3080
 
 **代价**：`preset-standard` 那份拷贝和 app 版本强绑定。
 
-踩过一次真事故：拷贝取自安装的 rc.2，而跑的是 rc.3 构建。rc.2 的 preset 比 rc.3 多一行 `tool-subagent-list-agents`（该子路径在 rc.3 已删除），于是 agent preset 导入失败——新会话只写出一个 175 字节的会话头，界面显示「会话不可用」、设置一直转圈，而旧会话（复用旧 revision）照常可用，很容易误判成启动器坏了。换版本时用当前构建的 `app.asar` 重新抽一次，判据是行数：rc.2 33 行、rc.3 32 行。
+这份拷贝和应用版本强绑定，换版本时用当前构建的 `app.asar` 重新抽一次，或者直接以仓库 `packages/bundle/web-app/presets/standard.patch.yml` 的 `config.plugins` 为底稿。rc.4 移除了 `workflow-ptc` 和 `tool-workflow`，新增 `progress-updates`，并给 `skill-filesystem` 加了 `customSkillDirs`；沿用旧拷贝时 agent preset 会在新会话里导入失败，界面显示「会话不可用」、设置一直转圈，而旧会话照常可用，很容易误判成启动器坏了。
 
 ## 构建脚本
 
-仓库根目录放了两个入口脚本，参数和前置检查都写在各自的文件头部；`-DryRun` / `--dry-run` 只打印解析后的配置与命令，不动磁盘。
+仓库根目录放了三个入口脚本，参数和前置检查都写在各自的文件头部；`-DryRun` / `--dry-run` 只打印解析后的配置与命令，不动磁盘。
 
 | 脚本 | 平台 | 作用 |
 | :-- | :-- | :-- |
-| `build-desktop.ps1` | Windows | 跑 `package:desktop:win:x64:unsigned`；自动选代理、清掉 `DSH_DESKTOP_*`、把 `System32` 的 bsdtar 放到 PATH 最前、检查 .NET 10 SDK；构建输出里还有进程在跑（外壳、CUA helper、runtime）时直接报错退出——否则 electron-builder 会在 `nativein\win-x64` 上报 EBUSY |
+| `build-desktop.ps1` | Windows | 跑 `package:desktop:win:x64:unsigned`；自动选代理、清掉 `DSH_DESKTOP_*`、把 `System32` 的 bsdtar 放到 PATH 最前、检查 .NET 10 SDK；构建输出里还有进程在跑（外壳、CUA helper、runtime）时直接报错退出——否则 electron-builder 会在 `native\bin\win-x64` 上报 EBUSY |
 | `build-desktop.sh` | Windows（Git Bash） | `build-desktop.ps1` 的 bash 入口，转成同名选项后交给 `pwsh`；支持 `--dir`、`--skip-install`、`--proxy`、`--no-proxy`、`--dry-run` |
 | `build-server.sh` | Linux | `pnpm install --frozen-lockfile` + `pnpm run build`；可选 `--sync`（fetch + `reset --hard`）和 `--restart <unit>` |
 
@@ -173,7 +173,7 @@ pwsh -File .\build-desktop.ps1 -DryRun    # 只看它会跑什么
 ./build-server.sh --dry-run                 # 只看它会跑什么
 ```
 
-CUA helper 由打包入口自己编译：`apps/desktop/scripts/package-target.ts` 在 win32 目标下跑 `pnpm --dir packages/experimental/cua-windows run build:native:<arch>`，把 `native/bin/win-<arch>/dsh-cua-windows.exe` 放进打包运行时，随后 `prepare:dsh` 的 `verifyWindowsCuaHelper` 检查它。helper 是 .NET Framework 4.8（`net48`）程序，引用程序集来自 `Microsoft.NETFramework.ReferenceAssemblies`；`build-desktop.ps1` 在下载运行时之前要求 `dotnet --list-sdks` 的主版本不低于 10（与上游 CI 一致），所以本机要装 .NET 10 SDK。产物缺 helper 时 `cua-windows` 插件激活会报 `ENOENT … native\bin\win-x64\dsh-cua-windows.exe`。
+CUA helper 由打包入口自己编译：`apps/desktop/scripts/package-target.ts` 在 win32 目标下跑 `pnpm --dir packages/computer-use/cua-windows run build:native:<arch>`，把 `native/bin/win-<arch>/dsh-cua-windows.exe` 放进打包运行时，随后 `prepare:dsh` 的 `verifyWindowsCuaHelper` 检查它。helper 是 .NET Framework 4.8（`net48`）程序，引用程序集来自 `Microsoft.NETFramework.ReferenceAssemblies`；`build-desktop.ps1` 在下载运行时之前要求 `dotnet --list-sdks` 的主版本不低于 10（与上游 CI 一致），所以本机要装 .NET 10 SDK。产物缺 helper 时 `cua-windows` 插件激活会报 `ENOENT … native\bin\win-x64\dsh-cua-windows.exe`。
 
 `build-desktop.ps1` 的代理取值顺序是 `-Proxy` → `DSH_BUILD_PROXY` → `HTTPS_PROXY` → 本机 7890 在监听时用 `http://127.0.0.1:7890`；`-NoProxy` 强制直连。设好代理后脚本一并导出 `NODE_USE_ENV_PROXY`、`ELECTRON_GET_USE_PROXY` 和 `GLOBAL_AGENT_*`，这几类变量是 Electron / Node / Python 运行时下载能走代理的前提（见 §4 最后一段）。
 
