@@ -1,15 +1,16 @@
 <#
 .SYNOPSIS
-Package the Windows x64 desktop build from this checkout.
+Package the Windows x64 desktop app from this checkout.
 
 .DESCRIPTION
 Runs the repository's own packaging entry point after preparing the shell for
 it: proxy variables for the runtime downloads, no inherited DSH_DESKTOP_*
 overrides, and the Windows tar ahead of Git's. The desktop application must be
-closed first, because it holds files under apps/desktop/.desktop-build.
+closed first, because it holds files under apps/desktop/.desktop-build. The
+default output is only win-unpacked; -All also builds the NSIS installer.
 
-.PARAMETER Dir
-Emit only the unpacked win-unpacked directory, skipping the NSIS installer.
+.PARAMETER All
+Also build the NSIS installer. The default skips it and emits only win-unpacked.
 
 .PARAMETER SkipInstall
 Do not run pnpm install before packaging.
@@ -29,11 +30,14 @@ Print the resolved configuration and planned commands without running them.
 pwsh -File .\build-desktop.ps1
 
 .EXAMPLE
-pwsh -File .\build-desktop.ps1 -Dir -SkipInstall -NoProxy
+pwsh -File .\build-desktop.ps1 -All -SkipInstall -NoProxy
+
+.EXAMPLE
+pwsh -File .\build-desktop.ps1 -SkipInstall -NoProxy
 #>
 [CmdletBinding()]
 param(
-  [switch]$Dir,
+  [switch]$All,
   [switch]$SkipInstall,
   [switch]$NoProxy,
   [string]$Proxy,
@@ -146,10 +150,10 @@ $env:CL = if ($env:CL) { "$coroutineSilence $env:CL" } else { $coroutineSilence 
 
 # --- Steps -----------------------------------------------------------------
 
-$packageArgs = if ($Dir) {
-  @('exec', 'tsx', 'apps/desktop/scripts/package-target.ts', 'win-x64', '--unsigned', '--dir')
-} else {
+$packageArgs = if ($All) {
   @('run', 'package:desktop:win:x64:unsigned')
+} else {
+  @('exec', 'tsx', 'apps/desktop/scripts/package-target.ts', 'win-x64', '--unsigned', '--dir')
 }
 
 if ($DryRun) {
@@ -191,7 +195,7 @@ $artifacts = Join-Path $repoRoot 'apps\desktop\.desktop-build\targets\win-x64\un
 $elapsed = [int]((Get-Date) - $started).TotalSeconds
 Write-Host "done in ${elapsed}s"
 Write-Host "unpacked: $(Join-Path $artifacts 'win-unpacked\DeepSeek Harness.exe')"
-if (-not $Dir) {
+if ($All) {
   Get-ChildItem $artifacts -Filter '*.exe' -File -ErrorAction SilentlyContinue |
     ForEach-Object { Write-Host "installer: $($_.FullName)" }
 }

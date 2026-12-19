@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Windows x64 desktop package from bash.
+# Build the Windows x64 desktop app from bash.
 #
 # This is the bash entry point for build-desktop.ps1: it translates the flags
 # and lets PowerShell own the Windows-specific preflight. Run it from Git Bash
@@ -13,9 +13,9 @@ usage() {
   cat <<'EOF'
 Usage: ./build-desktop.sh [options]
 
-Build the Windows x64 desktop installer from Git Bash.
+Build the Windows x64 desktop app from Git Bash.
 
-  --dir            emit only win-unpacked, skipping the NSIS installer
+  --all            also build the NSIS installer; default emits only win-unpacked
   --skip-install   do not run pnpm install before packaging
   --proxy <url>    HTTP proxy for the Electron, Node, Python, and npm downloads
   --no-proxy       send downloads directly
@@ -52,8 +52,8 @@ fi
 args=()
 while (($# > 0)); do
   case "$1" in
-    --dir)
-      args+=(-Dir)
+    --all)
+      args+=(-All)
       shift
       ;;
     --skip-install)
