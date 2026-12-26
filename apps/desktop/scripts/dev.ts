@@ -15,6 +15,7 @@ import { isFocusPatchSupported } from '../packaging/electron-focus-patch/patch.t
 import { prepareDevelopmentState } from './development-state.ts'
 import { nativeBuildEnvironment } from './native-package-builds.mjs'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
+import { pnpmInvocation } from '../../../scripts/pnpm-invocation.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
@@ -53,11 +54,8 @@ async function run(command: string, args: readonly string[], cwd: string, enviro
 }
 
 async function runPackageScript(script: string, cwd: string): Promise<void> {
-  const packageManager = process.env.npm_execpath
-  if (packageManager === undefined || packageManager === '') {
-    throw new Error('desktop development: invoke this launcher through pnpm run dev:desktop or start:desktop')
-  }
-  await run(process.execPath, [packageManager, 'run', script], cwd)
+  const invocation = pnpmInvocation(['run', script])
+  await run(invocation.command, invocation.args, cwd)
 }
 
 async function launchElectron(electron: string, arch: string): Promise<void> {
