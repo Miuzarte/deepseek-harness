@@ -14,12 +14,18 @@ it('declares every service required by the shared executor', () => {
 
 describe('LocalBashExecutor.program', () => {
   it('identifies the PATH-resolved bash dialect', async () => {
+    // A deployment that exports DSH_BASH (see executor.spec) would otherwise
+    // change the identity this test pins.
+    const saved = process.env.DSH_BASH
+    delete process.env.DSH_BASH
     const ctx = new Context()
     await ctx.use(LocalSubprocessRuntime)
     await ctx.use(LocalBashExecutor)
     try {
       expect(ctx.shell.program).toEqual({ dialect: 'bash', executable: 'bash' })
     } finally {
+      if (saved === undefined) delete process.env.DSH_BASH
+      else process.env.DSH_BASH = saved
       await ctx.fiber.dispose()
     }
   })

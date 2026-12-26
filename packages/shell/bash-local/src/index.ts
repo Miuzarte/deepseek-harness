@@ -24,6 +24,17 @@ export const ENV_OVERRIDES = {
 export interface Config extends LocalShellConfig {}
 
 /**
+ * The bash executable this deployment runs. `DSH_BASH` names a bash that is not
+ * on `PATH`, such as the Git Bash a Windows deployment installs; an unset or
+ * empty value keeps the ordinary `bash` lookup.
+ * @returns the configured executable or `bash`.
+ */
+function shellExecutable(): string {
+  const configured = process.env.DSH_BASH
+  return configured !== undefined && configured !== '' ? configured : 'bash'
+}
+
+/**
  * Local bash executor over `ctx.subprocess`. Bounded output, spill files,
  * managed-range SIGTERM→SIGKILL escalation, and quiescence are the subprocess
  * service's mechanics; this executor supplies their configured budgets per spawn, so a
@@ -39,9 +50,9 @@ export class LocalBashExecutor extends LocalShellExecutor<Config> {
     super(ctx, config, 'bash-local', ENV_OVERRIDES)
   }
 
-  /** Commands run through the declared PATH-resolved `bash` executable. */
+  /** Commands run through `DSH_BASH` when set, else the PATH-resolved `bash`. */
   override get program(): ShellProgram {
-    return { dialect: 'bash', executable: 'bash' }
+    return { dialect: 'bash', executable: shellExecutable() }
   }
 
   protected override argv(spec: ShellExecSpec): string[] {
